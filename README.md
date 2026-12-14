@@ -1,43 +1,43 @@
-# XgoDuck RL
+# xgoduck rl
 
-Reinforcement-learning environments for training XgoDuck, a small biped whose geometry and inertia differ from MicroDuck. Policies are trained with PPO on [mjlab](https://github.com/mujocolab/mjlab) (MuJoCo Warp) and exported to ONNX.
+train xgoduck, a small two-legged robot, in these reinforcement-learning environments. its shape and inertia differ from microduck's. policies are trained with ppo on [mjlab](https://github.com/mujocolab/mjlab) (mujoco warp) and exported to onnx.
 
-## Acknowledgments
+## acknowledgments
 
-This repository is a downstream project based on [microduck_rl](https://github.com/pollen-robotics/microduck_rl) by [Pollen Robotics](https://github.com/pollen-robotics). Training runs on [mjlab](https://github.com/mujocolab/mjlab). Joint actuation uses [BAM](https://github.com/Rhoban/bam) (Better Actuator Models) from Rhoban.
+this repository is a downstream project based on [microduck_rl](https://github.com/pollen-robotics/microduck_rl) by [pollen robotics](https://github.com/pollen-robotics). training runs on [mjlab](https://github.com/mujocolab/mjlab). joint actuation uses [bam](https://github.com/Rhoban/bam) (better actuator models) from rhoban.
 
-Thank you to the authors of those projects.
+thank you to the authors of those projects.
 
-## What is different
+## what is different
 
-The task code follows the MicroDuck recipes, but the robot does not:
+the task code follows the microduck recipes, but the robot does not:
 
-- The MJCF and meshes use the XgoDuck model (`src/mjlab_microduck/robot/xgoduck/`).
-- Actuators are the HLS1910 BAM model in `src/mjlab_microduck/robot/xgoduck/params/1910_m6.json`, not the MicroDuck XL330.
+- the mjcf and meshes use the xgoduck model (`src/mjlab_microduck/robot/xgoduck/`).
+- actuators are the hls1910 bam model in `src/mjlab_microduck/robot/xgoduck/params/1910_m6.json`, not the microduck xl330.
 
-## Install
+## install
 
-You need a CUDA GPU, Python 3.12, and [uv](https://docs.astral.sh/uv/).
+you need a cuda gpu, python 3.12, and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 cd xgoduck_rl
 uv sync
 ```
 
-On ARM machines (DGX Spark / GB10, Jetson), the first `uv sync` downloads a large CUDA wheel and uv's default 30 s HTTP timeout can abort it. Set `UV_HTTP_TIMEOUT=600` for that first sync.
+on arm machines (dgx spark / gb10, jetson), the first `uv sync` downloads a large cuda wheel and uv's default 30 s http timeout can abort it. set `UV_HTTP_TIMEOUT=600` for that first sync.
 
-## Train
+## train
 
-From the repository root:
+from the repository root:
 
 ```bash
 uv run train Mjlab-Velocity-Flat-XgoDuck --env.scene.num-envs 4096
 uv run train Mjlab-Velocity-Swizzle-XgoDuck --env.scene.num-envs 4096
 ```
 
-`uv run list-envs` prints every registered task. XgoDuck checkpoints and TensorBoard logs go under `logs/rsl_rl/<experiment>/`.
+`uv run list-envs` prints every registered task. xgoduck checkpoints and tensorboard logs go under `logs/rsl_rl/<experiment>/`.
 
-| Task | Terrain | Experiment directory |
+| task | terrain | experiment directory |
 |---|---|---|
 | `Mjlab-Velocity-Flat-XgoDuck` | flat | `logs/rsl_rl/xgoduck_velocity/` |
 | `Mjlab-Velocity-Rough-XgoDuck` | rough | `logs/rsl_rl/xgoduck_velocity/` |
@@ -53,16 +53,16 @@ uv run train Mjlab-Velocity-Swizzle-XgoDuck --env.scene.num-envs 4096
 | `Mjlab-Roulade-Angle-Flat-XgoDuck` | flat | `logs/rsl_rl/xgoduck_roulade_angle/` |
 | `Mjlab-Velocity-Swizzle-XgoDuck` | flat | `logs/rsl_rl/xgoduck_velocity_swizzle/` |
 
-Both Roulade tasks start standing and run for seven seconds, including standing
-after the roll. The baseline retains the original observations and deployment
-interface. The Angle variant replaces one of the last six zero-padding values
-with signed cumulative rotation in radians; the other five stay zero. Training
-adds uniform ±30° angle noise. It uses the same rewards as the baseline, with
-no extra 360° angle-tracking reward. Its runtime must accumulate the sagittal
-angle from IMU orientation (see `mdp._roulade_pitch_angle`), starting at zero
-on skill entry. Both actors have 61 inputs.
+both roulade tasks start standing and run for seven seconds, including standing
+after the roll. the baseline retains the original observations and deployment
+interface. the angle variant replaces one of the last six zero-padding values
+with signed cumulative rotation in radians; the other five stay zero. training
+adds uniform ±30° angle noise. it uses the same rewards as the baseline, with
+no extra 360° angle-tracking reward. its runtime must accumulate the sagittal
+angle from imu orientation (see `mdp._roulade_pitch_angle`), starting at zero
+on skill entry. both actors have 61 inputs.
 
-## Play
+## play
 
 `play` with no checkpoint flag loads the newest `model_*.pt` in that task's experiment directory:
 
@@ -71,11 +71,11 @@ uv run play Mjlab-Velocity-Flat-XgoDuck
 uv run play Mjlab-Velocity-Swizzle-XgoDuck
 ```
 
-Pass `--checkpoint-file path/to/model_XXXX.pt` to choose a specific checkpoint.
+pass `--checkpoint-file path/to/model_XXXX.pt` to choose a specific checkpoint.
 
-## ONNX
+## onnx
 
-Export bakes observation normalization into the graph. Run it from the repository root and point it at a trained checkpoint:
+export bakes observation normalization into the graph. run it from the repository root and point it at a trained checkpoint:
 
 ```bash
 uv run python scripts/export.py Mjlab-Velocity-Flat-XgoDuck \
@@ -83,8 +83,8 @@ uv run python scripts/export.py Mjlab-Velocity-Flat-XgoDuck \
     --onnx-file logs/rsl_rl/xgoduck_velocity/<run>/<run>.onnx
 ```
 
-If you omit `--onnx-file`, the file is written to `output.onnx` in the current directory. `*.onnx` is gitignored. Keep the export next to the run that produced it, for example `logs/rsl_rl/xgoduck_velocity/<run>/<run>.onnx`.
+if you omit `--onnx-file`, the file is written to `output.onnx` in the current directory. `*.onnx` is gitignored. keep the export next to the run that produced it, for example `logs/rsl_rl/xgoduck_velocity/<run>/<run>.onnx`.
 
-## License
+## license
 
-The code is licensed under Apache 2.0. See [LICENSE](LICENSE).
+the code is licensed under apache 2.0. see [license](LICENSE).
